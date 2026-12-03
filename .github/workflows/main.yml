@@ -21,7 +21,7 @@ jobs:
       - name: Criar configuracao limpa
         run: |
           node -e "fs.writeFileSync('package.json', Buffer.from('eyJuYW1lIjoidGhlLXJ1biIsInZlcnNpb24iOiIxLjAuMCIsIm1haW4iOiJtYWluLmpzIn0=', 'base64'))"
-          node -e "fs.writeFileSync('main.js', Buffer.from('Y29uc3QgeyBhcHAsIEJyb3dzZXJXaW5kb3cgfSA9IHJlcXVpcmUoJ2VsZWN0cm9uJyk7IGFwcC53aGVuUmVhZHkoKS50aGVuKCgpID0+IHsgY29uc3Qgd2luID0gbmV3IEJyb3dzZXJXaW5kb3coeyB3aWR0aDogMTI4MCwgaGVpZ2h0OiA3MjAsIGZ1bGxzY3JlZW46IHRydWUsIGF1dG9IaWRlTWVudUJhcjogdHJ1ZSwgd2ViUHJlZmVyZW5jZXM6IHsgd2ViU2VjdXJpdHk6IGZhbHNlIH0gfSk7IHdpbi5sb2FkRmlsZSgnaW5kZXguaHRtbCcpOyB9KTsgYXBwLm9uKCd3aW5kb3ctYWxsLWNsb3NlZCcsICgpID0+IGFwcC5xdWl0KCkpOw==', 'base64'))"
+          node -e "fs.writeFileSync('main.js', Buffer.from('Y29uc3QgeyBhcHAsIEJyb3dzZXJXaW5kb3cgfSA9IHJlcXVpcmUoJ2VsZWN0cm9uJyk7IGFwcC53aGVuUmVhZHkoKS50aGVuKCgpID0+IHsgY29uc3Qgd2luID0gbmV3IEJyb3dzZXJXaW5kb3coeyB3aWR0aDogMTI4MCwgaGVpZ2h0OiA3MjAsIGZ1bGxzY3JlZW46IHRydWUsIGF1dG9IaWRlTWVudUJhcjogdHJ1ZSB9KTsgd2luLmxvYWRVUkwoJ2h0dHBzOi8vZnJhbmNpc2NvZ2FtZXIyNzEwMTQtdWkuZ2l0aHViLmlvL1RoZS1SdW4vJyk7IH0pOyBhcHAub24oJ3dpbmRvdy1hbGwtY2xvc2VkJywgKCkgPT4gYXBwLnF1aXQoKSk7', 'base64'))"
 
       - name: Instalar e Gerar EXE
         run: |

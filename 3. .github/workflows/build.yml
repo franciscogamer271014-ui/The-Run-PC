@@ -1,29 +1,38 @@
-name: Gerar EXE Portatil
-on: [push]
+name: Gerar EXE
+on:
+  push:
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Copiar jogo original sem modificar
+      - name: Pegar arquivos desta copia
         uses: actions/checkout@v4
-        with:
-          repository: franciscogamer271014-ui/The-Run
 
-      - name: Preparar ambiente
+      - name: Preparar Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Configurar janela do jogo
+      - name: Criar configuracao do EXE
+        shell: pwsh
         run: |
           @'
           {
             "name": "the-run",
             "version": "1.0.0",
-            "main": "main.js"
+            "description": "THE RUN",
+            "author": "Francisco",
+            "main": "main.js",
+            "build": {
+              "appId": "com.therun.game",
+              "win": {
+                "target": "portable"
+              }
+            }
           }
-          '@ | Set-Content -Encoding ASCII package.json
+          '@ | Set-Content -Encoding UTF8 -Force package.json
 
           @'
           const { app, BrowserWindow } = require('electron');
@@ -37,15 +46,16 @@ jobs:
             win.loadFile('index.html');
           });
           app.on('window-all-closed', () => app.quit());
-          '@ | Set-Content -Encoding ASCII main.js
+          '@ | Set-Content -Encoding UTF8 -Force main.js
 
-      - name: Gerar EXE
+      - name: Gerar arquivo EXE
+        shell: pwsh
         run: |
-          npm install electron @electron/packager
-          npx @electron/packager . "THE-RUN" --platform=win32 --arch=x64 --asar --out=dist
+          npm install --save-dev electron electron-builder
+          npx electron-builder --win portable
 
-      - name: Salvar download
+      - name: Liberar download do EXE
         uses: actions/upload-artifact@v4
         with:
-          name: THE-RUN-PC
-          path: dist/THE-RUN-win32-x64
+          name: THE-RUN-EXE
+          path: dist/*.exe

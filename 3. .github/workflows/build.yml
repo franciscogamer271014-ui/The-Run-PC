@@ -18,37 +18,16 @@ jobs:
         with:
           node-version: 20
 
-      - name: Criar configuracao
-        shell: pwsh
+      - name: Criar configuracao limpa
         run: |
-          @'
-          {
-            "name": "the-run",
-            "version": "1.0.0",
-            "main": "main.js"
-          }
-          '@ | Set-Content -Encoding UTF8 package.json
-
-          @'
-          const { app, BrowserWindow } = require('electron');
-          app.whenReady().then(() => {
-            const win = new BrowserWindow({
-              width: 1280,
-              height: 720,
-              fullscreen: true,
-              autoHideMenuBar: true
-            });
-            win.loadFile('index.html');
-          });
-          app.on('window-all-closed', () => app.quit());
-          '@ | Set-Content -Encoding UTF8 main.js
+          node -e "fs.writeFileSync('package.json', JSON.stringify({ name: 'the-run', version: '1.0.0', main: 'main.js' }, null, 2))"
+          node -e "fs.writeFileSync('main.js', 'const { app, BrowserWindow } = require(\"electron\"); app.whenReady().then(() => { const win = new BrowserWindow({ width: 1280, height: 720, fullscreen: true, autoHideMenuBar: true }); win.loadFile(\"index.html\"); }); app.on(\"window-all-closed\", () => app.quit());')"
 
       - name: Instalar e Gerar EXE
-        shell: pwsh
         run: |
-          npm install electron @electron/packager
-          npx @electron/packager . "THE-RUN" --platform=win32 --arch=x64 --asar --out=dist
-          Compress-Archive -Path "dist\THE-RUN-win32-x64\*" -DestinationPath "THE-RUN-Windows.zip" -Force
+          npm install --no-save electron @electron/packager
+          npx @electron/packager . "THE-RUN" --platform=win32 --arch=x64 --asar --overwrite --ignore="^/node_modules" --out=dist
+          powershell -Command "Compress-Archive -Path 'dist\THE-RUN-win32-x64\*' -DestinationPath 'THE-RUN-Windows.zip' -Force"
 
       - name: Colocar download na tela inicial (Releases)
         uses: softprops/action-gh-release@v2

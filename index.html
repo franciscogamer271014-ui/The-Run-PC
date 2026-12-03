@@ -1,0 +1,249 @@
+<!DOCTYPE html> 
+<html lang="pt-BR"> 
+<head>     
+<meta charset="UTF-8">     
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">     
+<title>THE RUN</title>
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/K8KjG8Xp/launchericon-512x512.png" />
+<link rel="apple-touch-icon" href="https://i.postimg.cc/K8KjG8Xp/launchericon-512x512.png" />
+<link rel="stylesheet" href="css/style.css"> 
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head> 
+<body>     
+<script src="js/config.js"></script>     
+<script src="js/loading.js"></script>     
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onload="window.threejsLoaded=true" onerror="onThreejsLoadError()"></script>     
+<script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+<div id="post-fx"></div>
+<div id="cute-overlay" class="hidden"></div>
+<div id="cute-event-banner" class="hidden">♡ MODO FOFO ATIVADO! ♡</div>
+<div id="coin-reward-toast" class="hidden">🪙 +25 MOEDAS CONQUISTADAS!</div>
+<div id="flash-overlay"></div><div id="fade-overlay"></div>     
+<div id="game-canvas"></div>     
+<div id="hud" class="hidden">         
+<div id="crosshair"></div>
+<div id="phase-display">FASE: 1 (CIDADE)</div>
+<div id="sanity-display">Estado Mental: 100%</div>
+<div id="coins-display">🪙 MOEDAS: 0</div>
+<div id="perks-display"></div>
+<div id="flashlight-hint">[F] Lanterna | [E] Interagir</div>
+<div id="hard-mode-badge" class="hidden">🔥 MODO HARD ATIVO: Volte pelas PORTAS DOS LADOS se houver anomalia!</div>
+<div id="boss-warning" class="hidden"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ELE ESTÁ TE PERSEGUINDO! OLHE O CORREDOR E CORRA! <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
+<div id="interact-msg"></div>         
+<div id="subtitle-container"><div id="subtitle"></div></div>     
+</div>     
+<button id="debug-hud-badge" class="hidden" type="button">🛠️ PAINEL DEBUG [P]</button>
+<div id="debug-panel" class="hidden">
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+<span style="font-size:1.2rem; color:var(--debug); font-weight:bold;">🛠️ SANDBOX / DEBUG MODE (NÃO SALVA PROGRESSO)</span>
+<button class="dbg-btn" id="btn-close-debug" type="button" style="border-color:#ff4444; color:#ff4444;">Fechar [P]</button>
+</div>
+<div class="dbg-section">
+<div class="dbg-title">Status em Tempo Real</div>
+<div id="dbg-telemetry" style="font-size:0.9rem; color:#aaa;">Fase: 1 | Anomalia Atual: Nenhuma | Pos: (0, 0)</div>
+</div>
+<div class="dbg-section">
+<div class="dbg-title">Navegação Rápida de Fases (1 a 30)</div>
+<div class="dbg-row">
+<button class="dbg-btn" id="dbg-prev-phase" type="button">⬅️ Fase Anterior</button>
+<button class="dbg-btn" id="dbg-next-phase" type="button">Próxima Fase ➡️</button>
+<button class="dbg-btn" id="dbg-go-city" type="button">🏙️ Fase 1 (Cidade)</button>
+<button class="dbg-btn" id="dbg-go-hk" type="button" style="border-color:#1CAAD9; color:#7ce8ff;">🗡️ Fase 2 (Hollow Knight)</button>
+<button class="dbg-btn" id="dbg-go-house-door" type="button" style="border-color:#ffd700; color:#ffd700;">😊 Fase 10 (Loja do Erity)</button>
+<button class="dbg-btn" id="dbg-go-corridor" type="button">🚪 Fase 11 (Corredor)</button>
+<button class="dbg-btn" id="dbg-go-ending" type="button">👁️ Fase 25 (Final / Boss Hard)</button>
+<button class="dbg-btn" id="dbg-go-boss-hard" type="button" style="border-color:#ff9900; color:#ffcc00;">👹 Testar Boss Fase 25 (HARD)</button>
+<button class="dbg-btn" id="dbg-go-cliff-solo" type="button" style="border-color:#ff3366; color:#ff80ab;">🏔️ Cutscene Penhasco (Solo)</button>
+<button class="dbg-btn" id="dbg-go-cliff-coop" type="button" style="border-color:#b388ff; color:#d1c4e9;">👥 Cutscene Penhasco (Co-op 2P)</button>
+</div>
+<div class="dbg-row" style="margin-top:6px;">
+<span>Ir para Fase específica:</span>
+<input type="number" id="dbg-phase-input" min="1" max="30" value="1" style="width:70px; padding:5px;">
+<button class="dbg-btn" id="dbg-jump-phase-btn" type="button">Carregar Fase</button>
+<button class="dbg-btn" id="dbg-add-coins" type="button" style="border-color:#ffd700; color:#ffd700;">🪙 +100 Moedas</button>
+</div>
+</div>
+<div class="dbg-section">
+<div class="dbg-title">Forçar e Testar Anomalias na Fase Atual</div>
+<div class="dbg-row">
+<select id="dbg-anomaly-select" style="flex:1; min-width:220px; padding:7px; text-align:left;">
+<option value="none"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Sem Anomalia (Normal)</option>
+<option value="cute_mode">🌸 Modo Fofo (Anomalia Kawaii na Cidade/Corredor)</option>
+<option value="missing_table">🪑 Objeto Principal Sumiu (Mesa / Árvore)</option>
+<option value="giant_table">🌳 Objeto Gigante (Mesa / Árvore Gigante)</option>
+<option value="missing_paint">🖼️ Quadro / Caçamba Sumiu</option>
+<option value="red_paint">🩸 Quadro / Caçamba Vermelho Sangue</option>
+<option value="redlight">🚨 Luzes Vermelhas no Corredor/Rua</option>
+<option value="monster_silhouette">👤 Silhueta de Monstro de Olhos Vermelhos</option>
+<option value="long_corridor">♾️ Corredor / Rua Infinita (140m)</option>
+<option value="tilted_room">🌀 Sala / Rua Inclinada (Vertigem)</option>
+<option value="missing_vent">⬛ Duto de Ventilação / Poço Sumiu</option>
+<option value="missing_shelf">📦 Prateleira / Banco de Praça Sumiu</option>
+<option value="missing_clock">🕒 Relógio / Placa de Rua Sumiu</option>
+<option value="moving_swing">🎠 Balanço Fantasma se Mexendo (Cidade)</option>
+<option value="ringing_phone">☎️ Cabine Telefônica Tocando Sozinha (Cidade)</option>
+<option value="blood_writing">🔦 Escrita Oculta na Parede (Apague a Lanterna [F])</option>
+<option value="delayed_shadow">👥 Sombra Atrasada Perseguindo Você</option>
+<option value="watching_statue">🗿 Estátua que Anda Quando Você Não Olha</option>
+<option value="coop_desync">🎭 Desconexão Co-op (Parceiro vê outra realidade)</option>
+</select>
+<button class="dbg-btn" id="dbg-apply-anomaly" type="button">Aplicar Anomalia Agora</button>
+</div>
+</div>
+<div class="dbg-section">
+<div class="dbg-title">Modificadores e Cheats de Teste</div>
+<div class="dbg-row">
+<button class="dbg-btn" id="dbg-toggle-hard" type="button">🔥 Alternar Modo HARD</button>
+<button class="dbg-btn" id="dbg-toggle-door-hint" type="button" style="border-color:#ff3333; color:#ff6666;">🚪 Mostrar Porta Certa em Vermelho</button>
+<button class="dbg-btn" id="dbg-toggle-fullbright" type="button">☀️ Luz Total (Fullbright)</button>
+<button class="dbg-btn" id="dbg-toggle-noclip" type="button">👻 Atravessar Paredes (Noclip)</button>
+<button class="dbg-btn" id="dbg-toggle-speed" type="button">⚡ Super Velocidade (2.5x)</button>
+<button class="dbg-btn" id="dbg-toggle-godsanity" type="button">🧠 Trancar Sanidade 100%</button>
+<button class="dbg-btn" id="dbg-low-sanity" type="button">😱 Testar Alucinação (Sanidade 10%)</button>
+<button class="dbg-btn" id="dbg-spawn-boss" type="button">🕷️ Invocar Monstro das Paredes Aqui</button>
+</div>
+</div>
+<div>
+<div class="dbg-title">Console de Comandos (/help para lista)</div>
+<div class="dbg-row">
+<input type="text" id="dbg-cmd-input" placeholder="Ex: /hard, /erity, /hk, /coins 100, /phase 10" style="flex:1; text-align:left; padding:8px; text-transform:none;">
+<button class="dbg-btn" id="dbg-cmd-send" type="button">Executar</button>
+</div>
+<div id="dbg-console-log">Digite /help para ver todos os comandos disponíveis no modo de teste.</div>
+</div>
+</div>
+<div id="lore-modal" class="hidden">
+<h2 id="lore-title" style="color: #b30000; margin-top: 0;">REGISTRO ENCONTRADO</h2>
+<p id="lore-content"></p>
+<button class="menu-btn" id="btn-close-lore" style="width: 100%; font-size: 1.2rem; margin: 15px 0 0 0;">Fechar [E]</button>
+</div>
+<div id="sketchfab-modal" class="hidden">
+<h2 style="color: #1CAAD9; margin: 0 0 10px 0;">🗡️ ALTAR DO CAVALEIRO (FASE 2)</h2>
+<p style="font-size: 0.95rem; color: #b0bec5; margin-bottom: 12px;">Inspecione a relíquia 3D interativa do Hollow Knight deixada neste santuário:</p>
+<div class="sketchfab-embed-wrapper">
+<iframe title="Hollow Knight" frameborder="0" allowfullscreen mozallowfullscreen="true" webkitallowfullscreen="true" allow="autoplay; fullscreen; xr-spatial-tracking" xr-spatial-tracking execution-while-out-of-viewport execution-while-not-rendered web-share src="https://sketchfab.com/models/ae2d2db1a9674a9d8746c2832c5d1f87/embed"></iframe>
+<p style="font-size: 13px; font-weight: normal; margin: 5px; color: #90a4ae;">
+<a href="https://sketchfab.com/3d-models/hollow-knight-ae2d2db1a9674a9d8746c2832c5d1f87" target="_blank" rel="nofollow" style="font-weight: bold; color: #1CAAD9;"> Hollow Knight </a>  <a href="https://sketchfab.com/tlal" target="_blank" rel="nofollow" style="font-weight: bold; color: #1CAAD9;">  </a> <a href="https://sketchfab.com" target="_blank" rel="nofollow" style="font-weight: bold; color: #1CAAD9;"></a>
+</p>
+</div>
+<button class="menu-btn" id="btn-close-sketchfab" style="width: 100%; font-size: 1.2rem; margin: 12px 0 0 0; border-color: #1CAAD9; color: #1CAAD9;">Voltar ao Jogo [E]</button>
+</div>
+<div id="erity-shop-modal" class="hidden">
+<div class="erity-header">
+<div style="display:flex; align-items:center; gap:14px;">
+<div class="erity-avatar">☺</div>
+<div>
+<h2 style="color: var(--gold); margin: 0; font-size: 1.9rem;">LOJA DO ERITY</h2>
+<div style="font-size: 0.9rem; color: #ffeb99;">"Olá, viajante! Vai entrar nos corredores da Casa? Compre algo antes!"</div>
+</div>
+</div>
+<div style="font-size: 1.3rem; color: var(--gold); font-weight: bold;" id="shop-coins-balance">🪙 0</div>
+</div>
+<div id="erity-shop-items">
+<div class="shop-item-card">
+<div>
+<div style="color: var(--gold); font-weight: bold; font-size: 1.05rem;">☕ Elixir Solar do Erity</div>
+<div style="font-size: 0.88rem; color: #ccc;">Restaura 100% da sua Sanidade imediatamente e acalma os batimentos.</div>
+</div>
+<button class="shop-buy-btn" data-item="elixir" data-cost="15">Comprar (15 🪙)</button>
+</div>
+<div class="shop-item-card">
+<div>
+<div style="color: var(--gold); font-weight: bold; font-size: 1.05rem;">👢 Botas de Vento</div>
+<div style="font-size: 0.88rem; color: #ccc;">Aumenta permanentemente sua velocidade em +30% nos corredores.</div>
+</div>
+<button class="shop-buy-btn" id="btn-buy-boots" data-item="boots" data-cost="25">Comprar (25 🪙)</button>
+</div>
+<div class="shop-item-card">
+<div>
+<div style="color: var(--gold); font-weight: bold; font-size: 1.05rem;">🔦 Bateria UV do Erity</div>
+<div style="font-size: 0.88rem; color: #ccc;">Sua lanterna fica mais forte, reduz perda de sanidade e revela sangue oculto mesmo acesa!</div>
+</div>
+<button class="shop-buy-btn" id="btn-buy-uv" data-item="uv_light" data-cost="30">Comprar (30 🪙)</button>
+</div>
+<div class="shop-item-card">
+<div>
+<div style="color: var(--gold); font-weight: bold; font-size: 1.05rem;">🧿 Olho de Erity (Detector)</div>
+<div style="font-size: 0.88rem; color: #ccc;">Sussurra no início de cada corredor da casa se há anomalia presente!</div>
+</div>
+<button class="shop-buy-btn" id="btn-buy-detector" data-item="detector" data-cost="45">Comprar (45 🪙)</button>
+</div>
+<div class="shop-item-card">
+<div>
+<div style="color: var(--gold); font-weight: bold; font-size: 1.05rem;">🛡️ Bênção Sorridente (Escudo)</div>
+<div style="font-size: 0.88rem; color: #ccc;">Salva você de 1 erro de anomalia ou do ataque do Monstro sem voltar ao início!</div>
+</div>
+<button class="shop-buy-btn" id="btn-buy-shield" data-item="shield" data-cost="40">Comprar (40 🪙)</button>
+</div>
+</div>
+<button class="menu-btn" id="btn-close-shop" style="width: 100%; font-size: 1.2rem; margin: 14px 0 0 0; border-color: var(--gold); color: var(--gold);">Despedir-se de Erity [E]</button>
+</div>
+<div id="mobile-controls">         
+<div id="joystick-zone" class="touch-zone"></div><div id="look-zone" class="touch-zone"></div><div id="joystick-base"><div id="joystick-stick"></div></div>         
+<div id="btn-run" class="control-btn">CORRER</div>
+<div id="btn-crouch" class="control-btn">AGACHA</div>
+<div id="btn-flashlight" class="control-btn">LUZ</div>         
+<div id="btn-interact" class="control-btn hidden">AÇÃO</div><div id="btn-pause-mobile" class="control-btn">||</div>     
+</div>     
+<div id="menu-main" class="overlay">         
+<h1><img src="https://i.postimg.cc/Z5tcZzhX/333-Sem-Titulo-20260920145254.png" alt="THE RUN" style="width: 560px; max-width: 88%; height: auto; filter: drop-shadow(0 0 15px rgba(255,255,255,0.1));"></h1>         
+<div id="loading-text" style="margin-bottom: 20px;">Invocando o motor...</div>         
+<div id="main-menu-buttons" class="hidden" style="display:flex; flex-direction:column; align-items: center;">             
+<button class="menu-btn" id="btn-solo">Jogar Sozinho</button>             
+<button class="menu-btn" id="btn-host">Hospedar (Host)</button>
+<div id="mp-host-panel" class="mp-panel hidden">
+<p style="color: var(--accent); font-size: 1.5rem; margin-bottom: 5px;" id="my-id-display">Gerando...</p>
+<button class="menu-btn" id="btn-copy-id" style="width: auto; padding: 10px 20px; font-size: 1rem; margin-top: 0; font-family: 'Special Elite';">Copiar Código</button>
+<p id="mp-host-status" style="margin-top: 15px;">Aguardando amigo se conectar...</p>
+<button class="menu-btn danger" id="btn-cancel-host" style="width: 200px; font-size: 1rem;">Cancelar</button>
+</div>
+<button class="menu-btn" id="btn-join">Entrar em Sala</button>
+<div id="mp-join-panel" class="mp-panel hidden">
+<input type="text" id="input-host-id" placeholder="CÓDIGO" style="width:80%; margin-bottom:15px;">
+<button class="menu-btn" id="btn-connect" style="width: 200px; font-size: 1rem;">Conectar</button>
+<p id="mp-join-status" class="hidden" style="color: var(--accent);"></p>
+<button class="menu-btn danger" id="btn-cancel-join" style="width: 200px; font-size: 1rem;">Cancelar</button>
+</div>
+<button class="menu-btn debug-btn" id="btn-debug-mode">🛠️ Modo Debug (Testes)</button>
+<button class="menu-btn" id="btn-instructions">Regras de Sobrevivência</button>             
+</div>     
+</div>     
+<div id="menu-instructions" class="overlay hidden">         
+<h2>SOBREVIVÊNCIA</h2>         
+<div class="instructions-text">             
+<p><strong>Controles:</strong> PC (W,A,S,D / Mouse / Shift / Ctrl / <strong>F = Lanterna</strong> / E = Ação) | Mobile (Toque).</p>             
+<p><strong>Altar do Hollow Knight (Fase 2):</strong> Na segunda fase (logo após o início), você encontrará o Altar Azul do Knight</p>
+<p><strong>Moedas e a Loja do Erity (Fase 10):</strong> Cada vez que você identifica e passa por uma <strong>Anomalia</strong> corretamente, você ganha uma quantidade aleatória de <strong>Moedas 🪙</strong>! Na <strong>Fase 10</strong> (antes de entrar nos corredores da Casa Abandonada), fale com <strong>Verity</strong> (a bola amarela sorridente) para comprar itens que vão te ajudar!</p>
+<p><strong>O Pacto Inicial & MODO HARD:</strong> Se colocar <strong>hard</strong> ou <strong>HARD</strong> no final do seu nome na Fase 1, o <strong>MODO HARD</strong> será ativado (use as portas laterais em anomalias e fuja do Monstro das Paredes na Fase 25!).</p>             
+</div>         
+<button class="menu-btn" id="btn-close-instructions">Retornar</button>     
+</div>     
+<div id="menu-name" class="overlay hidden">         
+<h2 style="color: var(--accent); font-size: 2.5rem;">ASSINE SEU NOME NO PACTO</h2>         
+<p style="margin-bottom: 12px; max-width: 460px; text-align: center;">Você não pode sair deste quintal até deixar seu nome registrado.</p>
+<p style="margin-bottom: 18px; max-width: 460px; text-align: center; color: #ff9900; font-size: 0.95rem;">💀 Segredo: Termine seu nome com <strong>hard</strong> ou <strong>HARD</strong> (ex: <em>SeuNome HARD</em>) para ativar o Modo Hard!</p>
+<input type="text" id="input-name" maxlength="26" placeholder="EX: VIAJANTE HARD" style="width:80%; max-width:400px; margin-bottom:20px;">         
+<button class="menu-btn danger" id="btn-confirm-name">Selar Pacto</button>     
+</div>     
+<div id="menu-pause" class="overlay hidden">         
+<h2>O TEMPO PAROU</h2>         
+<button class="menu-btn" id="btn-resume">Voltar ao Pesadelo</button>         
+<button class="menu-btn debug-btn hidden" id="btn-open-debug-pause">🛠️ Abrir Painel Debug</button>
+<button class="menu-btn danger" id="btn-quit">Desistir</button>     
+</div>     
+<script src="js/main.js"></script>
+<script src="bugfixes/playerfix.js"></script> 
+<script src="spider.js"></script> 
+<script src="the_run_realism_engine.js"></script>
+<script src="bugfixes/sanity.js"></script>
+<script src="js/update2_documentos.js"></script>
+<script src="js/update2_dialogos.js"></script>
+<script src="js/update2_andar_cameras.js"></script>
+<script src="js/the_run_transicao_automatica_segundo_andar.js"></script>
+<script src="bugfixes/anim.js"></script>
+<script src="js/addons/script.js"></script>
+<script src="js/addons/real-chat.js"></script>
+<script src="js/addons/limiter.js"></script>
+
+</body> 
+</html>

@@ -1,7 +1,10 @@
-name: Gerar EXE Completo
+name: Publicar EXE na Pagina Inicial
 on:
   push:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -15,19 +18,41 @@ jobs:
         with:
           node-version: 20
 
-      - name: Criar arquivos do aplicativo
+      - name: Criar configuracao
+        shell: pwsh
         run: |
-          node -e "fs.writeFileSync('package.json', JSON.stringify({ name: 'the-run', version: '1.0.0', main: 'main.js' }, null, 2))"
-          node -e "fs.writeFileSync('main.js', 'const { app, BrowserWindow } = require(\"electron\"); app.whenReady().then(() => { const win = new BrowserWindow({ width: 1280, height: 720, fullscreen: true, autoHideMenuBar: true }); win.loadFile(\"index.html\"); }); app.on(\"window-all-closed\", () => app.quit());')"
+          @'
+          {
+            "name": "the-run",
+            "version": "1.0.0",
+            "main": "main.js"
+          }
+          '@ | Set-Content -Encoding UTF8 package.json
 
-      - name: Empacotar Jogo para Windows
+          @'
+          const { app, BrowserWindow } = require('electron');
+          app.whenReady().then(() => {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 720,
+              fullscreen: true,
+              autoHideMenuBar: true
+            });
+            win.loadFile('index.html');
+          });
+          app.on('window-all-closed', () => app.quit());
+          '@ | Set-Content -Encoding UTF8 main.js
+
+      - name: Instalar e Gerar EXE
+        shell: pwsh
         run: |
           npm install electron @electron/packager
           npx @electron/packager . "THE-RUN" --platform=win32 --arch=x64 --asar --out=dist
+          Compress-Archive -Path "dist\THE-RUN-win32-x64\*" -DestinationPath "THE-RUN-Windows.zip" -Force
 
-      - name: Enviar pasta do jogo
-        uses: actions/upload-artifact@v4
+      - name: Colocar download na tela inicial (Releases)
+        uses: softprops/action-gh-release@v2
         with:
-          name: THE-RUN-Windows
-          path: dist/THE-RUN-win32-x64
-          if-no-files-found: error
+          tag_name: v1.0-pc
+          name: THE RUN (Versao PC)
+          files: THE-RUN-Windows.zip

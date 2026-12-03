@@ -1,0 +1,51 @@
+name: Gerar EXE Portatil
+on: [push]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Copiar jogo original sem modificar
+        uses: actions/checkout@v4
+        with:
+          repository: franciscogamer271014-ui/The-Run
+
+      - name: Preparar ambiente
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar janela do jogo
+        run: |
+          @'
+          {
+            "name": "the-run",
+            "version": "1.0.0",
+            "main": "main.js"
+          }
+          '@ | Set-Content -Encoding ASCII package.json
+
+          @'
+          const { app, BrowserWindow } = require('electron');
+          app.whenReady().then(() => {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 720,
+              fullscreen: true,
+              autoHideMenuBar: true
+            });
+            win.loadFile('index.html');
+          });
+          app.on('window-all-closed', () => app.quit());
+          '@ | Set-Content -Encoding ASCII main.js
+
+      - name: Gerar EXE
+        run: |
+          npm install electron @electron/packager
+          npx @electron/packager . "THE-RUN" --platform=win32 --arch=x64 --asar --out=dist
+
+      - name: Salvar download
+        uses: actions/upload-artifact@v4
+        with:
+          name: THE-RUN-PC
+          path: dist/THE-RUN-win32-x64

@@ -1,0 +1,37 @@
+name: Gerar EXE Windows
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Pegar arquivos do jogo
+        uses: actions/checkout@v4
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Criar configuracao limpa
+        run: |
+          node -e "fs.writeFileSync('package.json', JSON.stringify({ name: 'the-run', version: '1.0.0', main: 'main.js' }, null, 2))"
+          node -e "fs.writeFileSync('main.js', 'const { app, BrowserWindow } = require(\"electron\"); app.whenReady().then(() => { const win = new BrowserWindow({ width: 1280, height: 720, fullscreen: true, autoHideMenuBar: true }); win.loadFile(\"index.html\"); }); app.on(\"window-all-closed\", () => app.quit());')"
+
+      - name: Instalar e Gerar EXE
+        run: |
+          npm install --no-save electron @electron/packager
+          npx @electron/packager . "THE-RUN" --platform=win32 --arch=x64 --asar --overwrite --ignore="^/node_modules" --out=dist
+          powershell -Command "Compress-Archive -Path 'dist\THE-RUN-win32-x64\*' -DestinationPath 'THE-RUN-Windows.zip' -Force"
+
+      - name: Colocar download na tela inicial (Releases)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-pc
+          name: THE RUN (Versao PC)
+          files: THE-RUN-Windows.zip

@@ -20,12 +20,12 @@ jobs:
 
       - name: Criar configuracao limpa
         run: |
-          node -e "fs.writeFileSync('package.json', JSON.stringify({ name: 'the-run', version: '1.0.0', main: 'main.js' }, null, 2))"
-          node -e "fs.writeFileSync('main.js', 'const { app, BrowserWindow } = require(\"electron\"); app.whenReady().then(() => { const win = new BrowserWindow({ width: 1280, height: 720, fullscreen: true, autoHideMenuBar: true }); win.loadFile(\"index.html\"); }); app.on(\"window-all-closed\", () => app.quit());')"
+          node -e "fs.writeFileSync('package.json', Buffer.from('eyJuYW1lIjoidGhlLXJ1biIsInZlcnNpb24iOiIxLjAuMCIsIm1haW4iOiJtYWluLmpzIn0=', 'base64'))"
+          node -e "fs.writeFileSync('main.js', Buffer.from('Y29uc3QgeyBhcHAsIEJyb3dzZXJXaW5kb3cgfSA9IHJlcXVpcmUoJ2VsZWN0cm9uJyk7IGFwcC53aGVuUmVhZHkoKS50aGVuKCgpID0+IHsgY29uc3Qgd2luID0gbmV3IEJyb3dzZXJXaW5kb3coeyB3aWR0aDogMTI4MCwgaGVpZ2h0OiA3MjAsIGZ1bGxzY3JlZW46IHRydWUsIGF1dG9IaWRlTWVudUJhcjogdHJ1ZSB9KTsgd2luLmxvYWRGaWxlKCdpbmRleC5odG1sJyk7IH0pOyBhcHAub24oJ3dpbmRvdy1hbGwtY2xvc2VkJywgKCkgPT4gYXBwLnF1aXQoKSk7', 'base64'))"
 
       - name: Instalar e Gerar EXE
         run: |
-          npm install --no-save electron @electron/packager
+          npm install --save-dev electron @electron/packager
           npx @electron/packager . "THE-RUN" --platform=win32 --arch=x64 --asar --overwrite --ignore="^/node_modules" --out=dist
           powershell -Command "Compress-Archive -Path 'dist\THE-RUN-win32-x64\*' -DestinationPath 'THE-RUN-Windows.zip' -Force"
 
